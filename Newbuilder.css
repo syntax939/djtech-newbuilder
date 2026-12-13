@@ -1,0 +1,65 @@
+/* START FILE: Css/Newbuilder.css */
+/* PATH: C:\xampp\htdocs\djtech\newbuilder\Css\Newbuilder.css */
+/* BASELINE: lahat ng dating style galing sa lumang Newbuilder.html <style>, walang nawala. */
+/* DAGDAG: hover / active / focus / disabled, status pills, log boxes, inputs — PURE CSS lang, walang JS. */
+/* BAWAL GALAWIN: ID ng kahit anong element, text ng buttons / status / labels, JS logic. */
+
+*{box-sizing:border-box}
+body{margin:0;background:#0f1115;color:#e8eaf0;font-family:Arial,Helvetica,sans-serif;font-size:14px}
+header{padding:14px 18px;border-bottom:1px solid #2a2e3a;background:#151923}
+header h1{margin:0;font-size:18px}
+header p{margin:4px 0 0;color:#9aa3b2;font-size:12px}
+main{padding:16px 18px;max-width:980px}
+.card{background:#171b26;border:1px solid #2a2e3a;border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{display:flex;flex-direction:column;gap:5px;min-width:180px}
+.field label{font-size:12px;color:#9aa3b2}
+.field input,.field select{background:#0f1115;color:#e8eaf0;border:1px solid #2a2e3a;border-radius:6px;padding:9px 10px}
+
+/* ===== BUTTONS — base ===== */
+button{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;height:44px;transition:transform 0.15s ease,box-shadow 0.15s ease,filter 0.15s ease,background 0.15s ease}
+button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,0.45);filter:brightness(1.1);cursor:pointer}
+button:active{transform:translateY(1px) scale(0.98);box-shadow:0 1px 4px rgba(0,0,0,0.35);filter:brightness(0.95)}
+button:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none;filter:none}
+button:disabled:hover{transform:none;box-shadow:none;filter:none;cursor:not-allowed}
+
+/* ===== BUTTONS — dating kulay, walang binago ===== */
+#btnPre{background:#facc15;color:#111}
+#btnRun{background:#22c55e;color:#111}
+#btnClear{background:#2a2e3a;color:#e8eaf0}
+.debugBtn{background:#2a2e3a;color:#e8eaf0;height:38px;padding:9px 14px;font-size:13px}
+#btnReport{background:#38bdf8;color:#111}
+#btnDetHash{background:#2a2e3a;color:#e8eaf0}
+#btnHunt{background:#a78bfa;color:#111}
+/* #btnCopyHunt: mas light na dilaw + border, para hindi kamukha ng RUN PRE CHECK (#facc15 plain) */
+#btnCopyHunt{background:#fde68a;color:#111;border:2px solid #facc15}
+#btnCopyHunt:hover{filter:brightness(1.05)}
+#btnCopyHunt:active{filter:brightness(0.95)}
+
+/* ===== STATUS PILLS ===== */
+#preStatus,#debugStatus,#reportStatus,#huntStatus,#detStatus{font-weight:700;border-radius:999px;padding:4px 12px;font-size:12px;display:inline-block}
+#preStatus.pass,#debugStatus.pass,#reportStatus.pass,#huntStatus.pass,#detStatus.pass{color:#bbf7d0;background:#14532d}
+#preStatus.fail,#debugStatus.fail,#reportStatus.fail,#huntStatus.fail,#detStatus.fail{color:#fecaca;background:#7f1d1d}
+#preStatus.idle,#debugStatus.idle,#reportStatus.idle,#huntStatus.idle,#detStatus.idle{color:#9aa3b2;background:#22283a}
+
+/* COPIED state — class "copied" rule, handa na. JS ngayon nagse-set ng class "copied" + text "HUNT: COPIED" sa onCopyOk. */
+#huntStatus.copied{color:#fde68a;background:#713f12}
+
+/* ===== LOG / REPORT / HUNT BOXES ===== */
+#log{background:#0b0d12;border:1px solid #2a2e3a;border-radius:10px;padding:14px;white-space:pre-wrap;min-height:180px;font-family:Consolas,monospace;font-size:12.5px;line-height:1.6;overflow:auto}
+#debugLog{background:#0b0d12;border:1px solid #2a2e3a;border-radius:10px;padding:14px;white-space:pre-wrap;min-height:140px;font-family:Consolas,monospace;font-size:12.5px;line-height:1.6;overflow:auto}
+#reportBox{background:#0b0d12;border:1px solid #2a2e3a;border-radius:10px;padding:14px;white-space:pre-wrap;min-height:160px;font-family:Consolas,monospace;font-size:12.5px;line-height:1.6;overflow:auto}
+#huntBox{background:#0b0d12;border:1px solid #a78bfa;border-radius:10px;padding:14px;white-space:pre-wrap;min-height:180px;font-family:Consolas,monospace;font-size:12.5px;line-height:1.6;overflow:auto}
+
+/* ===== INPUTS / SELECT ===== */
+.field input,.field select{height:42px;border-radius:8px;background:#0f1115;border:1px solid #2a2e3a}
+.field input:focus,.field select:focus{border-color:#38bdf8;box-shadow:0 0 0 2px rgba(56,189,248,0.25);outline:none}
+.field input[readonly]{background:#1a1f2e;color:#cbd5e1}
+
+/* ===== MISC — dating style, walang binago ===== */
+.muted{color:#9aa3b2;font-size:12px}
+.pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#22283a;font-size:11px}
+.hashLine{background:#0b0d12;border:1px solid #2a2e3a;border-radius:8px;padding:10px 12px;margin-top:10px;font-family:Consolas,monospace;font-size:12.5px;white-space:pre-wrap}
+/* END FILE: Css/Newbuilder.css */

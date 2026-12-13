@@ -1,0 +1,158 @@
+<!-- START FILE: Newbuilder.html -->
+<!-- PATH: C:\xampp\htdocs\djtech\newbuilder\Newbuilder.html -->
+<!-- MAIN FILE. UI LANG, 0 inline script, walang compute dito. -->
+<!-- 1 FILE LANG. BAWAL ZIP. FULL PASTE lang, walang patch. -->
+<!-- HUWAG TANGGALIN: PRE / RUN / HUNT buttons, Debug buttons, Report, Determinism hash, COPY HUNT REPORT. -->
+<!-- AUTO RUN — diretso HUNT. Hindi dumadaan sa RUN (BUILD BACKTEST) step. -->
+<!--   Flow: pindutin AUTO RUN -> PRE CHECK (kung hindi pa PRE PASS) -> diretso RUN HUNT. -->
+<!--   Js/Newbuilder.js: yung btnAutoRun handler, dapat tumawag ng runHunt() diretso, hindi ng onRun(). -->
+<!-- PROGRESS LINE: #huntProgress, isang line lang, habang nag-HUNT. Pagkatapos, #huntBox report nag-o-overwrite. -->
+<!--   Js/Newbuilder.js: setHunt() dapat mag-update din ng #huntProgress (parehong text ng #huntStatus). -->
+<!--   Habang HUNT: "HUNT: TUMATAKBO..." Pagkatapos: "HUNT: TAPOS — report sa ibaba, nag-overwrite." -->
+<!-- FETCH: PHP/candles.php?action=candles lang. Walang ibang endpoint dito. -->
+<!-- SCRIPTS: Js/Config.js, Js/Core.js, Js/Signal.js, Js/System.js, Js/Pre.js, Js/Debug.js, Js/Hunt.js, Js/Logger.js, Js/Newbuilder.js. -->
+<!--   Walang sariling simulate dito. Compute nasa Js/Core.js (simulate) at Js/Hunt.js (runHunt) lang. -->
+<!--   Logger: Js/Logger.js lang yung pwedeng mag-save ng log. HTML, hindi nagse-save. -->
+<!-- SOURCE OF TRUTH: CHAT PASTE -->
+<!-- LAYOUT: 2-column <main> — kaliwa = controls, kanan = sticky REPORT panel. Sa mobile, balik 1-column, kanan sa baba. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Newbuilder — Builder UI</title>
+<link rel="stylesheet" href="Css/Newbuilder.css">
+<script src="Js/Signal.js"></script>
+<script src="Js/System.js"></script>
+<style>
+/* LAYOUT LANG — 2-column main + sticky right REPORT. Walang logic / compute dito. */
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start;max-width:1320px;margin:0 auto}
+.leftCol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.leftCol .card{margin:0}
+.rightCol{position:sticky;top:16px;min-width:0}
+#rightReportCard{margin:0}
+#rightReportBox{white-space:pre-wrap;word-break:break-word}
+@media (max-width:900px){
+  main{grid-template-columns:1fr}
+  .rightCol{position:static}
+}
+/* TABS — 1 container, 2 tabs (LOGS / HUNT LOG). Display lang, walang logic. Radio + label, walang JS. */
+.tabradio{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.tabbar{display:flex;gap:6px;margin:0 0 10px}
+.tabbar label{cursor:pointer;padding:6px 14px;border:1px solid;border-radius:6px 6px 0 0}
+#tabLogs:checked ~ .tabbar label[for="tabLogs"], #tabHunt:checked ~ .tabbar label[for="tabHunt"]{font-weight:700}
+#tabLogs:checked ~ #log{display:block}
+#tabLogs:checked ~ #huntBox{display:none}
+#tabHunt:checked ~ #log{display:none}
+#tabHunt:checked ~ #huntBox{display:block}
+#tabLogs:checked ~ #controlBox{display:none}
+#tabLogs:checked ~ #dbBox{display:none}
+#tabHunt:checked ~ #controlBox{display:none}
+#tabHunt:checked ~ #dbBox{display:none}
+#tabControl:checked ~ .tabbar label[for="tabControl"], #tabDb:checked ~ .tabbar label[for="tabDb"]{font-weight:700}
+#tabControl:checked ~ #log{display:none}
+#tabControl:checked ~ #huntBox{display:none}
+#tabControl:checked ~ #controlBox{display:block}
+#tabControl:checked ~ #dbBox{display:none}
+#tabDb:checked ~ #log{display:none}
+#tabDb:checked ~ #huntBox{display:none}
+#tabDb:checked ~ #controlBox{display:none}
+#tabDb:checked ~ #dbBox{display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>DJTECH NEWBUILDER VX</h1>
+  <p>Path: C:\xampp\htdocs\djtech\newbuilder\ &nbsp;|&nbsp; Fetch: PHP/candles.php?action=candles lang &nbsp;|&nbsp; UI lang, walang compute</p>
+</header>
+<main>
+  <div class="leftCol">
+  <div class="card">
+    <h2>1 — Period (BUILD)</h2>
+    <div class="row">
+      <div class="field"><label>FROM — BUILD (tunay na date, hindi undefined)</label><input id="fromInput" type="text" readonly value="2022-01-01T00:00:00Z"></div>
+      <div class="field"><label>TO — BUILD (tunay na date, hindi undefined)</label><input id="toInput" type="text" readonly value="2024-12-31T23:59:59Z"></div>
+      <div class="field"><label>Coin</label><select id="coinSelect"><option value="BTC">BTC</option><option value="ETH">ETH</option><option value="SOL">SOL</option><option value="XRP">XRP</option><option value="BNB">BNB</option></select></div>
+      <div class="field"><label>Strategy File</label><input type="text" readonly value="Strategy/Strategy.json"></div>
+    </div>
+    <p class="muted" style="margin:10px 0 0">FROM / TO galing sa Strategy.json periods na PASS. Hindi galing sa empty input. Bawal from=undefined. Fetch para sa Hunt: lahat ng 5 coins, FULL period 2022-01-01 to 2026-11-30.</p>
+  </div>
+  <div class="card">
+    <h2 style="display:none">2 — PRE CHECK muna bago mag-run</h2>
+    <div class="row"><button id="btnPre" type="button">RUN PRE CHECK</button><button id="btnAutoRun" type="button" title="AUTO RUN: PRE CHECK (kung hindi pa PRE PASS) -> diretso RUN HUNT">AUTO RUN</button><button id="btnRun" type="button" disabled>RUN</button><button id="btnClear" type="button">CLEAR LOG</button><span id="preStatus" class="idle">PRE: HINDI PA NA-RUN</span></div>
+    <p class="muted">Walang run pag walang PRE. PRE analysis, kasama sa system. RUN naka-disable hangga't hindi PRE PASS. AUTO RUN — diretso HUNT, hindi dumadaan sa RUN step.</p>
+    <div class="hashLine" id="detBox">Determinism hash: (hindi pa na-check)
+<span id="detStatus" class="idle">DETERMINISM: HINDI PA NA-RUN</span></div>
+    <div class="row" style="margin-top:10px"><button id="btnDetHash" type="button">CHECK DETERMINISM HASH</button></div>
+    <!-- TABS: 1 container, 4 tabs. TAB 1 = #log (LOGS), TAB 2 = #huntBox (HUNT LOG), TAB 3 = #controlBox (CONTROL), TAB 4 = #dbBox (DB). Default: TAB 1. -->
+    <input type="radio" name="djtechTab" id="tabLogs" class="tabradio" checked>
+    <input type="radio" name="djtechTab" id="tabHunt" class="tabradio">
+    <input type="radio" name="djtechTab" id="tabControl" class="tabradio">
+    <input type="radio" name="djtechTab" id="tabDb" class="tabradio">
+    <div class="tabbar"><label for="tabLogs">LOGS</label><label for="tabHunt">HUNT LOG</label><label for="tabControl">CONTROL</label><label for="tabDb">DB</label></div>
+    <!-- TAB 3 CONTROL: START / PAUSE / CONTINUE / STOP + Paper Mode + Sleepmode. Js/Control.js + Js/Sleep.js yung nag-wire. Hindi ito yung 8 buttons. -->
+    <div id="controlBox">
+      <div class="row"><button id="btnStart" type="button">START</button><button id="btnPause" type="button">PAUSE</button><button id="btnContinue" type="button">CONTINUE</button><button id="btnStop" type="button">STOP</button></div>
+      <div class="row"><span id="controlStatusText">STATUS: READY</span></div>
+      <div class="row"><button id="btnPaperToggle" type="button">PAPER MODE: ON</button><span id="paperModeText">PAPER MODE — walang live order</span></div>
+      <div class="row"><span id="cooldownText">COOLDOWN / SLEEPMODE: OFF — NO FINAL PASS streak: 0/2</span></div>
+      <div class="row"><span id="sleepText">SLEEPMODE: OFF</span></div>
+    </div>
+    <!-- TAB 4 DB: text lang. Js/Db.js yung nagbasa sa #log / #huntBox / #detBox. Walang bagong fetch. -->
+    <div id="dbBox">
+      <div>Candles: <span id="dbCandles">(wala pa — mag-PRE CHECK muna)</span></div>
+      <div>M30: <span id="dbM30">(wala pa — mag-HUNT muna)</span></div>
+      <div>Last fetch: <span id="dbLastFetch">(wala pa)</span></div>
+      <div>Cache — candles: <span id="dbCacheCandles">(wala pa)</span></div>
+      <div>Cache — HUNT result: <span id="dbCacheHunt">(wala pa)</span></div>
+      <div>Determinism hash: <span id="dbHash">(wala pa)</span></div>
+    </div>
+    <div id="huntBox">HUNT READY. Mag-PRE CHECK muna, saka pindutin RUN HUNT.</div>
+    <div id="log" style="margin-top:10px">READY. Pindutin RUN PRE CHECK.</div>
+  </div>
+  <div class="card" style="display:none">
+    <h2>4 — REPORT / FINAL NOTE — DJTECH_DEBUG.buildReport / runDebug</h2>
+    <div class="row"><button id="btnReport" type="button">BUILD REPORT / FINAL NOTE</button><span id="reportStatus" class="idle">REPORT: HINDI PA NA-RUN</span></div>
+    <p class="muted">Magpapakita ng Core hash, Config hash, Data hash, Determinism hash, PASS / FAIL, first failing trade, per-coin summary, Max DD, trades / day.</p>
+    <div id="reportBox">REPORT READY. Pindutin BUILD REPORT / FINAL NOTE.</div>
+  </div>
+  <div class="card" style="display:none">
+    <h2>3 — DEBUG CHECKS — Js/Debug.js</h2>
+    <div class="row"><button class="debugBtn" id="btnDbgInvariants" type="button">Invariants</button><button class="debugBtn" id="btnDbgZeroCost" type="button">Zero-cost</button><button class="debugBtn" id="btnDbgLookahead" type="button">Lookahead canary</button><button class="debugBtn" id="btnDbgRecon" type="button">Reconciliation</button><button class="debugBtn" id="btnDbgData" type="button">Data checks</button><button class="debugBtn" id="btnDbgPerf" type="button">Performance</button><span id="debugStatus" class="idle">DEBUG: HINDI PA NA-RUN</span></div>
+    <p class="muted">Bawat button magpapakita ng PASS / FAIL + errors. Pag walang DJTECH_DEBUG / walang Core / walang data — FAIL, hindi PASS, hindi blank.</p>
+    <div id="debugLog">DEBUG READY. Mag-PRE CHECK muna para may candles / strategy / config.</div>
+  </div>
+  <div class="card" style="display:none">
+    <h2>6 — HUNT — Js/Hunt.js</h2>
+    <div class="row"><button id="btnHunt" type="button" disabled>RUN HUNT</button><button id="btnCopyHunt" type="button" disabled>COPY HUNT REPORT</button><span id="huntStatus" class="idle">HUNT: HINDI PA NA-RUN</span></div>
+    <p class="muted" style="display:none">RUN HUNT disabled hangga't hindi PRE PASS. Walang PRE = walang HUNT. Compute nasa Js/Hunt.js lang — 27 combos (SL x TP x Trail), 4 periods, per combo per coin per period.</p>
+    <div id="huntProgress" class="idle">HUNT PROGRESS: HINDI PA NA-RUN</div>
+  </div>
+  <div class="card" style="display:none">
+    <h2>7 — Ano ang ginagawa ng UI na ito</h2>
+    <p class="muted" style="margin:0;line-height:1.7"><span class="pill">UI LANG</span>&nbsp; Nagpapakita ng FROM / TO / Coin, nagpa-PRE CHECK, at nagfe-fetch lang.<br><span class="pill">WALANG COMPUTE</span>&nbsp; Walang backtest, walang Net R, walang Hunt compute dito. Compute nasa Js/Core.js / Js/Hunt.js lang.<br><span class="pill">PRE LANG</span>&nbsp; checkConfig (FEE_A) + checkStrategy (Strategy.json) + checkCandlesShape (t / o / h / l / c / v) + checkGolden + detectPre / runPre — nasa Js/Pre.js.<br><span class="pill">DEBUG LANG</span>&nbsp; Invariants / Zero-cost / Lookahead / Reconciliation / Data / Performance + Report / Final Note — nasa Js/Debug.js.<br><span class="pill">HUNT LANG</span>&nbsp; RUN HUNT tumatawag lang sa DJTECH_HUNT.runHunt — nasa Js/Hunt.js.<br><span class="pill">AUTO RUN</span>&nbsp; Diretso HUNT. PRE CHECK (kung hindi pa PRE PASS) -> diretso RUN HUNT. Hindi dumadaan sa RUN step.<br><span class="pill">DETERMINISM</span>&nbsp; Determinism hash galing sa DJTECH_CORE — determinismHash / getHash / hash.<br><span class="pill">FETCH LANG</span>&nbsp; PHP/candles.php?action=candles lang. Walang ibang endpoint.<br><span class="pill">LOG LANG</span>&nbsp; Js/Logger.js lang yung pwedeng mag-save ng log, via PHP/logger.php. HTML, hindi nagse-save.</p>
+  </div>
+  </div>
+  <aside class="rightCol" style="display:none">
+    <div class="card" id="rightReportCard">
+      <h2>REPORT</h2>
+      <p class="muted">Sticky — naka-stay sa kanan habang nag-scroll ka sa kaliwa.</p>
+      <div id="rightReportBox">REPORT READY. Mag-PRE CHECK + HUNT muna.</div>
+    </div>
+  </aside>
+</main>
+<script src="Js/Config.js"></script>
+<script src="Js/Core.js"></script>
+<script src="Js/Pre.js"></script>
+<script src="Js/Debug.js"></script>
+<script src="Js/Hunt.js"></script>
+<script src="Js/Logger.js"></script>
+<script src="Js/DbSave.js"></script>
+<script src="Js/AutoRun.js"></script>
+<script src="Js/Newbuilder.js"></script>
+  <script src="Js/Control.js"></script>
+  <script src="Js/Db.js"></script>
+  <script src="Js/Sleep.js"></script>
+</body>
+</html>
+<!-- END FILE: Newbuilder.html -->
